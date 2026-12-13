@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Wardens — a turn-based tactics skirmish</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="title-block">
+      <h1>🏮 Lantern Wardens</h1>
+      <p id="objective">Defeat every marsh raider. Keep the lantern shrine lit.</p>
+    </div>
+    <div id="phase-banner" aria-live="polite">
+      <span id="phase-label">Player Phase</span>
+      <span id="turn-label">Turn 1</span>
+    </div>
+    <div id="counters">
+      <span id="raiders-left" class="counter">Raiders left: 7</span>
+      <span id="shrine-hp" class="counter">Shrine HP: 30</span>
+      <span id="seed-label" class="counter">Seed 20261213</span>
+    </div>
+  </header>
+
+  <div id="turn-strip" aria-label="Turn order"></div>
+
+  <main id="layout">
+    <section id="board-wrap">
+      <canvas id="board" width="720" height="540"></canvas>
+      <div id="start-overlay" class="overlay">
+        <div class="overlay-card">
+          <h2>🏮 Lantern Wardens</h2>
+          <p class="pitch">Five wardens hold a marsh causeway against seven raiders.
+          Position on hills and in reedwood, preview every shot, and keep the shrine lit.</p>
+          <p class="objective-line"><strong>Victory:</strong> defeat all raiders.
+          <strong>Defeat:</strong> all wardens fall, or the shrine's light goes out.</p>
+          <div class="difficulty-row" role="group" aria-label="Difficulty">
+            <button type="button" class="diff-btn" data-diff="story">Story</button>
+            <button type="button" class="diff-btn selected" data-diff="standard">Standard</button>
+            <button type="button" class="diff-btn" data-diff="hard">Hard</button>
+          </div>
+          <button type="button" id="start-btn" class="big-btn">▶ Start the defence</button>
+          <p class="controls-line">Click a warden, click a blue tile to move, click a raider in red
+          range to preview the shot. Keys: arrows + Enter, Tab cycles, E ends turn, Esc cancels.</p>
+        </div>
+      </div>
+      <div id="end-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <h2 id="end-title">Victory</h2>
+          <p id="end-stats"></p>
+          <div class="end-buttons">
+            <button type="button" id="restart-btn" class="big-btn">↻ Restart map</button>
+            <button type="button" id="newmap-btn" class="big-btn">◎ New map</button>
+          </div>
+        </div>
+      </div>
+      <div id="help-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <h2>How to play</h2>
+          <ul class="help-list">
+            <li><strong>Select</strong> a warden (click, or Tab / arrows + Enter). Blue tiles are movement, red diamonds are attack range.</li>
+            <li><strong>Move</strong> by clicking a blue tile; the dotted line shows the path and its cost. Undo Move takes it back before you act.</li>
+            <li><strong>Attack</strong> by clicking a raider in range: the preview card lists damage, hit %, crit %, counter and every terrain modifier before you confirm.</li>
+            <li><strong>Mender</strong> clicks an ally within 2 tiles to heal 8 HP instead.</li>
+            <li><strong>Terrain:</strong> reedwood +20 evade, hills +1 ranged range and +15 accuracy, marsh costs 3 and exposes the defender, walls block sight, the shrine mends adjacent wardens.</li>
+            <li><strong>Keys:</strong> arrows move cursor, Enter/Space select or confirm, Tab next warden, W wait, U undo, E end turn, O overview, M mute, H help, Esc cancel.</li>
+          </ul>
+          <button type="button" id="help-close" class="big-btn">Close (H)</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="panel">
+      <div id="unit-card" class="card">
+        <h3 id="unit-card-title">No unit selected</h3>
+        <p id="unit-card-body">Select a gold-ringed warden to see movement (blue)
+        and attack range (red). Hover any unit to inspect it.</p>
+      </div>
+
+      <div id="preview-card" class="card hidden">
+        <h3 id="preview-title">Damage preview</h3>
+        <div id="preview-body"></div>
+        <div class="preview-buttons">
+          <button type="button" id="confirm-btn" class="action-btn confirm">⚔ Confirm</button>
+          <button type="button" id="cancel-btn" class="action-btn">Cancel (Esc)</button>
+        </div>
+      </div>
+
+      <div id="action-row">
+        <button type="button" id="wait-btn" class="action-btn" disabled>Wait (W)</button>
+        <button type="button" id="undo-btn" class="action-btn" disabled>Undo move (U)</button>
+        <button type="button" id="end-turn-btn" class="action-btn end-turn">End Turn (E) ▶</button>
+      </div>
+      <div id="utility-row">
+        <button type="button" id="overview-btn" class="small-btn">◎ Overview (O)</button>
+        <button type="button" id="mute-btn" class="small-btn">🔊 Sound (M)</button>
+        <button type="button" id="help-btn" class="small-btn">? Help (H)</button>
+        <button type="button" id="restart2-btn" class="small-btn">↻ Restart</button>
+      </div>
+
+      <div id="legend" class="card">
+        <h3>Terrain legend</h3>
+        <ul>
+          <li><span class="swatch forest"></span><strong>F Reedwood</strong> — +20 evade, move cost 2, shots through it -15</li>
+          <li><span class="swatch hill"></span><strong>H Hill</strong> — ranged +1 range, +15 accuracy, cost 2</li>
+          <li><span class="swatch marsh"></span><strong>M Marsh</strong> — cost 3, defender exposed (-10 evade)</li>
+          <li><span class="swatch wall"></span><strong>W Ruined wall</strong> — impassable, blocks line of sight</li>
+          <li><span class="swatch shrine"></span><strong>S Shrine</strong> — objective; mends adjacent wardens 3 HP</li>
+          <li><span class="swatch water"></span><strong>~ Deep water</strong> — impassable</li>
+        </ul>
+      </div>
+
+      <div id="log-card" class="card">
+        <h3>Battle log</h3>
+        <ol id="log"></ol>
+      </div>
+      <p id="controls-hint">Mouse: select → move → preview → confirm.
+      Keys: ←↑↓→ cursor · Enter select · Tab cycle · E end turn · Esc cancel</p>
+    </aside>
+  </main>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
